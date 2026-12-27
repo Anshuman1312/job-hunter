@@ -254,6 +254,42 @@ class BoardConfig(BaseModel):
     cutshort_pages: int = 2
     cutshort_max_jobs: int = 200
     foundit_page_size: int = 50
+    remoteok_enabled: bool = True
+    remotive_enabled: bool = True
+    weworkremotely_enabled: bool = True
+    arc_enabled: bool = True
+    instahyre_enabled: bool = True
+    unstop_enabled: bool = True
+    peerlist_enabled: bool = True
+
+
+class WhatsAppChannel(BaseModel):
+    """One WhatsApp channel to read through WhatsApp Web."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    url: str
+    enabled: bool = True
+    max_scrolls: int | None = None
+
+
+class WhatsAppConfig(BaseModel):
+    """Browser-driven WhatsApp channel import (no public feed exists)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    enabled: bool = False
+    channels: list[WhatsAppChannel] = Field(default_factory=list)
+    headless: bool | None = None
+    login_wait_seconds: int = 180
+    max_scrolls: int = 30
+    scroll_pause_seconds: float = 1.5
+    max_links_per_channel: int = 120
+    fetch_link_metadata: bool = True
+    metadata_max_fetches: int = 80
+    metadata_timeout_seconds: int = 12
+    request_delay_seconds: float = 0.4
 
 
 class CompanySource(BaseModel):
@@ -310,6 +346,7 @@ class AppConfig(BaseModel):
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     scraping: ScrapingConfig = Field(default_factory=ScrapingConfig)
     boards: BoardConfig = Field(default_factory=BoardConfig)
+    whatsapp: WhatsAppConfig = Field(default_factory=WhatsAppConfig)
     company_sources: list[CompanySource] = Field(default_factory=list)
     referrals: ReferralConfig = Field(default_factory=ReferralConfig)
     watch: WatchConfig = Field(default_factory=WatchConfig)

@@ -16,7 +16,7 @@ from typing import Iterable
 
 from config_loader import AppConfig
 from models import Job, MatchResult
-from utils import local_timestamp, safe_filename, truncate
+from utils import age_hours, format_posted_age, is_posted_within, local_timestamp, safe_filename, truncate
 
 _ACCENT = "#1f6feb"
 _BG = "#f6f8fa"
@@ -136,11 +136,13 @@ class Notifier:
         )
         subject = f"[Job Hunter] {total} new Python / Data Engineer job(s) - {stamp}"
 
+        recent_24 = sum(1 for job, _ in matches if is_posted_within(job.date_posted, 24) is True)
         text_lines = [
             "NEW JOB MATCHES",
             "=" * 15,
             "",
             f"{total} new role(s) matched Python / Data Engineering at 2-3.5 years.",
+            f"{recent_24} posted in the last 24 hours (shown first).",
         ]
         if referral_count:
             text_lines.append(
@@ -155,11 +157,14 @@ class Notifier:
             snippet = truncate(" ".join(job.plain_description.split()), 260)
             referral = self.app_config.referral_for(job.company)
 
+            posted = format_posted_age(job.date_posted)
+            recent_flag = " [LAST 24H]" if is_posted_within(job.date_posted, 24) is True else ""
             text_lines.extend(
                 [
-                    f"{index}. {job.title} - {job.company}",
+                    f"{index}. {job.title} - {job.company}{recent_flag}",
                     f"   Location : {job.display_location}",
                     f"   Source   : {source}",
+                    f"   Posted   : {posted}",
                     f"   Exp band : {experience}",
                     f"   Score    : {match.score}",
                     f"   Apply    : {apply_url}",
@@ -203,7 +208,7 @@ class Notifier:
                 text_lines.append("")
 
         text_lines.append("Sent by job-hunter. Apply from the links above.")
-        body = self._digest_document(total, "".join(cards), omitted, referral_count)
+        body = self._digest_document(total, "".join(cards), omitted, referral_count, recent_24)
         return self._send(subject, "\n".join(text_lines), body)
 
     @staticmethod
@@ -254,19 +259,34 @@ class Notifier:
             if snippet
             else ""
         )
+        posted_age = format_posted_age(job.date_posted)
+        posted_badge = ""
+        if is_posted_within(job.date_posted, 24) is True:
+            posted_badge = (
+                f'<span style="background:#fff8c5;color:#9a6700;border-radius:4px;'
+                f'padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:0.4px;'
+                f'margin-left:8px;">LAST 24H</span>'
+            )
+        elif is_posted_within(job.date_posted, 24) is None:
+            posted_badge = (
+                f'<span style="background:#ddf4ff;color:#0969da;border-radius:4px;'
+                f'padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:0.4px;'
+                f'margin-left:8px;">DATE UNKNOWN</span>'
+            )
         return f"""
         <div style="border:1px solid {_BORDER};border-radius:10px;padding:18px 20px;
                     margin:0 0 16px 0;background:#ffffff;">
           <div style="font-size:12px;color:{_MUTED};letter-spacing:0.6px;
                       text-transform:uppercase;font-weight:600;">
-            {index:02d} &middot; {html.escape(source)}{referral_badge}
+            {index:02d} &middot; {html.escape(source)}{posted_badge}{referral_badge}
           </div>
           <h2 style="margin:6px 0 2px 0;font-size:18px;line-height:1.35;color:{_TEXT};">
             <a href="{safe_url}" style="color:{_ACCENT};text-decoration:none;">{title}</a>
           </h2>
           <div style="font-size:14px;color:{_TEXT};font-weight:600;">{company}</div>
           <div style="font-size:13px;color:{_MUTED};margin-top:4px;">
-            {location} &nbsp;&middot;&nbsp; {html.escape(experience)}
+            {location} &nbsp;&middot;&nbsp; Posted {html.escape(posted_age)}
+            &nbsp;&middot;&nbsp; {html.escape(experience)}
             &nbsp;&middot;&nbsp; score {match.score}
           </div>
           {snippet_html}
@@ -283,12 +303,17 @@ class Notifier:
         </div>"""
 
     def _digest_document(
-        self, total: int, cards_html: str, omitted: int, referral_count: int = 0
+        self, total: int, cards_html: str, omitted: int, referral_count: int = 0, recent_24: int = 0
     ) -> str:
         generated = local_timestamp()
         referral_note = (
             f" &middot; <strong>{referral_count} with a referral</strong>"
             if referral_count
+            else ""
+        )
+        recent_note = (
+            f" &middot; <strong>{recent_24} posted in last 24h</strong>"
+            if recent_24
             else ""
         )
         extra = (
@@ -323,7 +348,7 @@ class Notifier:
               </h1>
               <p style="margin:0;font-size:13px;color:{_MUTED};">
                 Target: Python backend &amp; data engineering, 2-3.5 years &middot;
-                {html.escape(generated)}{referral_note}
+                {html.escape(generated)}{referral_note}{recent_note}
               </p>
             </td>
           </tr>
@@ -336,10 +361,10 @@ class Notifier:
           <tr>
             <td style="padding:14px 24px 22px 24px;color:{_MUTED};font-size:12px;
                        line-height:1.5;">
-              Sent by job-hunter. Sources: YC Work at a Startup, Wellfound,
-              Cutshort, Foundit, LinkedIn, Indeed, Glassdoor, Naukri, Google
-              Jobs, ZipRecruiter, plus the Accenture, Capgemini, Wipro and HCL
-              career sites.
+              Sent by job-hunter. Sources include LinkedIn, Indeed, Glassdoor,
+              Naukri, Google/ZipRecruiter, YC, Wellfound, Cutshort, Foundit,
+              RemoteOK, Remotive, WeWorkRemotely, Arc, Instahyre, Unstop,
+              Peerlist, company career sites, and WhatsApp channels.
             </td>
           </tr>
         </table>

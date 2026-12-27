@@ -16,7 +16,12 @@
       "search_term": "Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["linkedin", "indeed", "glassdoor", "naukri"],
+      "sites": [
+        "linkedin",
+        "indeed",
+        "glassdoor",
+        "naukri"
+      ],
       "results_wanted": 40,
       "hours_old": 72,
       "country_indeed": "India"
@@ -26,7 +31,12 @@
       "search_term": "Data Engineer Python",
       "location": "India",
       "is_remote": false,
-      "sites": ["linkedin", "indeed", "glassdoor", "naukri"],
+      "sites": [
+        "linkedin",
+        "indeed",
+        "glassdoor",
+        "naukri"
+      ],
       "results_wanted": 40,
       "hours_old": 72,
       "country_indeed": "India"
@@ -36,7 +46,11 @@
       "search_term": "Python Backend Developer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["linkedin", "indeed", "glassdoor"],
+      "sites": [
+        "linkedin",
+        "indeed",
+        "glassdoor"
+      ],
       "results_wanted": 40,
       "hours_old": 72,
       "country_indeed": "India"
@@ -46,7 +60,11 @@
       "search_term": "Data Engineer Python",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["linkedin", "indeed", "glassdoor"],
+      "sites": [
+        "linkedin",
+        "indeed",
+        "glassdoor"
+      ],
       "results_wanted": 40,
       "hours_old": 72,
       "country_indeed": "India"
@@ -56,7 +74,9 @@
       "search_term": "python",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -65,7 +85,9 @@
       "search_term": "data engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -74,7 +96,9 @@
       "search_term": "data platform",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -83,7 +107,9 @@
       "search_term": "etl",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -92,7 +118,9 @@
       "search_term": "backend engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -101,7 +129,9 @@
       "search_term": "django",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -110,7 +140,9 @@
       "search_term": "fastapi",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -119,7 +151,9 @@
       "search_term": "analytics engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -128,7 +162,9 @@
       "search_term": "software engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["yc"],
+      "sites": [
+        "yc"
+      ],
       "results_wanted": 30,
       "hours_old": 720
     },
@@ -137,7 +173,9 @@
       "search_term": "data-engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["wellfound"],
+      "sites": [
+        "wellfound"
+      ],
       "results_wanted": 40,
       "hours_old": 720
     },
@@ -146,7 +184,9 @@
       "search_term": "python-developer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["wellfound"],
+      "sites": [
+        "wellfound"
+      ],
       "results_wanted": 40,
       "hours_old": 720
     },
@@ -155,7 +195,9 @@
       "search_term": "backend-engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["wellfound"],
+      "sites": [
+        "wellfound"
+      ],
       "results_wanted": 40,
       "hours_old": 720
     },
@@ -164,7 +206,9 @@
       "search_term": "software-engineer",
       "location": "Worldwide",
       "is_remote": true,
-      "sites": ["wellfound"],
+      "sites": [
+        "wellfound"
+      ],
       "results_wanted": 40,
       "hours_old": 720
     },
@@ -173,7 +217,9 @@
       "search_term": "python-jobs",
       "location": "India",
       "is_remote": false,
-      "sites": ["cutshort"],
+      "sites": [
+        "cutshort"
+      ],
       "results_wanted": 50,
       "hours_old": 720
     },
@@ -182,7 +228,9 @@
       "search_term": "django-jobs",
       "location": "India",
       "is_remote": false,
-      "sites": ["cutshort"],
+      "sites": [
+        "cutshort"
+      ],
       "results_wanted": 50,
       "hours_old": 720
     },
@@ -191,7 +239,9 @@
       "search_term": "backend-developer-jobs",
       "location": "India",
       "is_remote": false,
-      "sites": ["cutshort"],
+      "sites": [
+        "cutshort"
+      ],
       "results_wanted": 50,
       "hours_old": 720
     },
@@ -200,7 +250,9 @@
       "search_term": "etl-jobs",
       "location": "India",
       "is_remote": false,
-      "sites": ["cutshort"],
+      "sites": [
+        "cutshort"
+      ],
       "results_wanted": 50,
       "hours_old": 720
     },
@@ -209,7 +261,9 @@
       "search_term": "datascience-jobs",
       "location": "India",
       "is_remote": false,
-      "sites": ["cutshort"],
+      "sites": [
+        "cutshort"
+      ],
       "results_wanted": 50,
       "hours_old": 720
     },
@@ -219,7 +273,9 @@
       "google_search_term": "python developer OR data engineer jobs in India",
       "location": "India",
       "is_remote": false,
-      "sites": ["google"],
+      "sites": [
+        "google"
+      ],
       "results_wanted": 20,
       "hours_old": 168,
       "country_indeed": "India"
@@ -229,7 +285,9 @@
       "search_term": "Python Developer",
       "location": "United States",
       "is_remote": true,
-      "sites": ["zip_recruiter"],
+      "sites": [
+        "zip_recruiter"
+      ],
       "results_wanted": 20,
       "hours_old": 168,
       "country_indeed": "USA"
@@ -239,7 +297,11 @@
       "search_term": "Infosys Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -249,7 +311,11 @@
       "search_term": "Infosys Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -259,7 +325,11 @@
       "search_term": "TCS Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -269,7 +339,11 @@
       "search_term": "TCS Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -279,7 +353,11 @@
       "search_term": "Persistent Systems Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -289,7 +367,11 @@
       "search_term": "Siemens Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -299,7 +381,11 @@
       "search_term": "Amdocs Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -309,7 +395,11 @@
       "search_term": "Barclays Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -319,7 +409,11 @@
       "search_term": "Accenture Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -329,7 +423,11 @@
       "search_term": "Accenture Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -339,7 +437,11 @@
       "search_term": "Wipro Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -349,7 +451,11 @@
       "search_term": "Wipro Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -359,7 +465,11 @@
       "search_term": "HCL Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -369,7 +479,11 @@
       "search_term": "HCL Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -379,7 +493,11 @@
       "search_term": "Capgemini Python Developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -389,7 +507,11 @@
       "search_term": "Capgemini Data Engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["naukri", "indeed", "linkedin"],
+      "sites": [
+        "naukri",
+        "indeed",
+        "linkedin"
+      ],
       "results_wanted": 12,
       "hours_old": 336,
       "country_indeed": "India"
@@ -399,7 +521,9 @@
       "search_term": "python developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["foundit"],
+      "sites": [
+        "foundit"
+      ],
       "results_wanted": 50,
       "hours_old": 336
     },
@@ -408,7 +532,9 @@
       "search_term": "data engineer",
       "location": "India",
       "is_remote": false,
-      "sites": ["foundit"],
+      "sites": [
+        "foundit"
+      ],
       "results_wanted": 50,
       "hours_old": 336
     },
@@ -417,7 +543,9 @@
       "search_term": "backend developer python",
       "location": "India",
       "is_remote": false,
-      "sites": ["foundit"],
+      "sites": [
+        "foundit"
+      ],
       "results_wanted": 50,
       "hours_old": 336
     },
@@ -426,7 +554,9 @@
       "search_term": "django developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["foundit"],
+      "sites": [
+        "foundit"
+      ],
       "results_wanted": 50,
       "hours_old": 336
     },
@@ -435,15 +565,218 @@
       "search_term": "etl developer",
       "location": "India",
       "is_remote": false,
-      "sites": ["foundit"],
+      "sites": [
+        "foundit"
+      ],
       "results_wanted": 50,
       "hours_old": 336
+    },
+    {
+      "name": "RemoteOK - Python/Data (Remote)",
+      "search_term": "python",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "remoteok"
+      ],
+      "results_wanted": 100,
+      "hours_old": 72
+    },
+    {
+      "name": "Remotive - Python",
+      "search_term": "python",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "remotive"
+      ],
+      "results_wanted": 100,
+      "hours_old": 72
+    },
+    {
+      "name": "Remotive - Data Engineer",
+      "search_term": "data engineer",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "remotive"
+      ],
+      "results_wanted": 100,
+      "hours_old": 72
+    },
+    {
+      "name": "Remotive - Backend",
+      "search_term": "backend",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "remotive"
+      ],
+      "results_wanted": 100,
+      "hours_old": 72
+    },
+    {
+      "name": "WeWorkRemotely - Python/Data",
+      "search_term": "python data engineer backend django fastapi",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "weworkremotely"
+      ],
+      "results_wanted": 100,
+      "hours_old": 168
+    },
+    {
+      "name": "Arc - Remote Python/Backend",
+      "search_term": "python backend django fastapi data engineer",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "arc"
+      ],
+      "results_wanted": 100,
+      "hours_old": 168
+    },
+    {
+      "name": "Instahyre - Python",
+      "search_term": "python",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "instahyre"
+      ],
+      "results_wanted": 100,
+      "hours_old": 168
+    },
+    {
+      "name": "Instahyre - Data Engineer",
+      "search_term": "data engineer",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "instahyre"
+      ],
+      "results_wanted": 100,
+      "hours_old": 168
+    },
+    {
+      "name": "Instahyre - Backend",
+      "search_term": "backend developer",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "instahyre"
+      ],
+      "results_wanted": 100,
+      "hours_old": 168
+    },
+    {
+      "name": "Unstop - Python",
+      "search_term": "python developer",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "unstop"
+      ],
+      "results_wanted": 60,
+      "hours_old": 168
+    },
+    {
+      "name": "Unstop - Data Engineer",
+      "search_term": "data engineer",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "unstop"
+      ],
+      "results_wanted": 60,
+      "hours_old": 168
+    },
+    {
+      "name": "Peerlist - Python/Backend",
+      "search_term": "python backend django fastapi data engineer",
+      "location": "India/Remote",
+      "is_remote": true,
+      "sites": [
+        "peerlist"
+      ],
+      "results_wanted": 50,
+      "hours_old": 168
+    },
+    {
+      "name": "Glassdoor - Remote Python (WW)",
+      "search_term": "Python Backend Developer remote",
+      "location": "Remote",
+      "is_remote": true,
+      "sites": [
+        "glassdoor"
+      ],
+      "results_wanted": 30,
+      "hours_old": 72,
+      "country_indeed": "India"
+    },
+    {
+      "name": "Remote.co - Python/Backend (Remote)",
+      "search_term": "python backend data engineer",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "remote_co"
+      ],
+      "results_wanted": 50,
+      "hours_old": 168
+    },
+    {
+      "name": "Hirist - Python (2-4 yrs India)",
+      "search_term": "python",
+      "location": "India",
+      "is_remote": false,
+      "sites": [
+        "hirist"
+      ],
+      "results_wanted": 50,
+      "hours_old": 168
+    },
+    {
+      "name": "Welcome to the Jungle - Python",
+      "search_term": "python backend data engineer",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "welcometothejungle"
+      ],
+      "results_wanted": 50,
+      "hours_old": 168
+    },
+    {
+      "name": "Crossover - Python/Remote",
+      "search_term": "python data engineer backend",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "crossover"
+      ],
+      "results_wanted": 50,
+      "hours_old": 168
+    },
+    {
+      "name": "Toptal - Python (reference)",
+      "search_term": "python",
+      "location": "Worldwide",
+      "is_remote": true,
+      "sites": [
+        "toptal"
+      ],
+      "results_wanted": 20,
+      "hours_old": 168
     }
   ],
   "filters": {
     "min_years": 2,
     "max_years": 3,
-    "required_skills": ["python"],
+    "required_skills": [
+      "python"
+    ],
     "required_frameworks": [
       "django",
       "fastapi",
@@ -634,7 +967,9 @@
       "junior",
       "jr"
     ],
-    "allowed_countries": ["india"],
+    "allowed_countries": [
+      "india"
+    ],
     "allowed_cities": [
       "bangalore",
       "bengaluru",
@@ -745,13 +1080,42 @@
     "cutshort_max_jobs": 300,
     "foundit_page_size": 50
   },
+  "whatsapp": {
+    "enabled": true,
+    "channels": [
+      {
+        "name": "NxtHiring",
+        "url": "https://whatsapp.com/channel/0029Vb6xu1835fM4MOjDfF1F"
+      },
+      {
+        "name": "IT Referral Jobs",
+        "url": "https://whatsapp.com/channel/0029Va4FycH8qIzqKNU2Ph1L"
+      },
+      {
+        "name": "HRM: Jobs & Valuable Alerts",
+        "url": "https://whatsapp.com/channel/0029Va6DCKVLNSaAV3mf4v43"
+      }
+    ],
+    "headless": true,
+    "login_wait_seconds": 300,
+    "max_scrolls": 30,
+    "scroll_pause_seconds": 1.5,
+    "max_links_per_channel": 120,
+    "fetch_link_metadata": true,
+    "metadata_max_fetches": 80,
+    "metadata_timeout_seconds": 12,
+    "request_delay_seconds": 0.4
+  },
   "company_sources": [
     {
       "company": "Accenture",
       "slug": "accenture",
       "kind": "workday",
       "base_url": "https://accenture.wd103.myworkdayjobs.com/wday/cxs/accenture/AccentureCareers",
-      "search_terms": ["python developer India", "data engineer India"],
+      "search_terms": [
+        "python developer India",
+        "data engineer India"
+      ],
       "pages": 4,
       "max_details": 40,
       "india_only": true
@@ -760,7 +1124,10 @@
       "company": "Capgemini",
       "slug": "capgemini",
       "kind": "capgemini",
-      "search_terms": ["python", "data engineer"],
+      "search_terms": [
+        "python",
+        "data engineer"
+      ],
       "results_wanted": 40,
       "india_only": true
     },
@@ -769,28 +1136,87 @@
       "slug": "wipro",
       "kind": "successfactors",
       "rss_url": "https://careers.wipro.com/services/rss/job/",
-      "search_terms": ["python", "data engineer"]
+      "search_terms": [
+        "python",
+        "data engineer"
+      ]
     },
     {
       "company": "HCL",
       "slug": "hcl",
       "kind": "successfactors",
       "rss_url": "https://careers.hcltech.com/services/rss/job/",
-      "search_terms": ["python", "data engineer"]
+      "search_terms": [
+        "python",
+        "data engineer"
+      ]
     }
   ],
   "referrals": {
     "companies": [
-      {"name": "Infosys", "aliases": ["infosys"]},
-      {"name": "TCS", "aliases": ["tcs", "tata consultancy"]},
-      {"name": "Accenture", "aliases": ["accenture"]},
-      {"name": "Capgemini", "aliases": ["capgemini"]},
-      {"name": "Wipro", "aliases": ["wipro"]},
-      {"name": "HCL", "aliases": ["hcl", "hcltech", "hcl technologies"]},
-      {"name": "Persistent", "aliases": ["persistent"]},
-      {"name": "Siemens", "aliases": ["siemens"]},
-      {"name": "Amdocs", "aliases": ["amdocs"]},
-      {"name": "Barclays", "aliases": ["barclays"]}
+      {
+        "name": "Infosys",
+        "aliases": [
+          "infosys"
+        ]
+      },
+      {
+        "name": "TCS",
+        "aliases": [
+          "tcs",
+          "tata consultancy"
+        ]
+      },
+      {
+        "name": "Accenture",
+        "aliases": [
+          "accenture"
+        ]
+      },
+      {
+        "name": "Capgemini",
+        "aliases": [
+          "capgemini"
+        ]
+      },
+      {
+        "name": "Wipro",
+        "aliases": [
+          "wipro"
+        ]
+      },
+      {
+        "name": "HCL",
+        "aliases": [
+          "hcl",
+          "hcltech",
+          "hcl technologies"
+        ]
+      },
+      {
+        "name": "Persistent",
+        "aliases": [
+          "persistent"
+        ]
+      },
+      {
+        "name": "Siemens",
+        "aliases": [
+          "siemens"
+        ]
+      },
+      {
+        "name": "Amdocs",
+        "aliases": [
+          "amdocs"
+        ]
+      },
+      {
+        "name": "Barclays",
+        "aliases": [
+          "barclays"
+        ]
+      }
     ]
   },
   "logging": {

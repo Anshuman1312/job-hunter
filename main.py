@@ -39,8 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="run",
-        choices=["run", "watch", "login", "stats", "test-email"],
-        help="run (default), watch, login, stats or test-email",
+        choices=["run", "watch", "login", "channels", "stats", "test-email"],
+        help="run (default), watch, login, channels, stats or test-email",
     )
     parser.add_argument(
         "--config",
@@ -96,8 +96,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--boards-only",
         action="store_true",
         help=(
-            "Only fetch the custom feeds (YC, Wellfound, Cutshort, Foundit and "
-            "referral-company career sites); skip JobSpy sites."
+            "Only fetch the custom feeds (YC, Wellfound, Cutshort, Foundit, "
+            "WhatsApp channels and referral-company career sites); skip JobSpy sites."
         ),
     )
     parser.add_argument(
@@ -184,10 +184,19 @@ def cmd_run(config: AppConfig, args: argparse.Namespace, logger: logging.Logger)
                 rejection_counts[reason] = rejection_counts.get(reason, 0) + 1
                 logger.debug("Rejected %s | %s | %s", job.id, job.title, result.summary)
 
+        from utils import age_hours
+
+        def _posted_key(job: Job) -> tuple[int, float, float, int, float]:
+            hours = age_hours(job.date_posted)
+            is_recent_24 = 1 if (hours is not None and hours <= 24) else 0
+            has_date = 1 if hours is not None else 0
+            # Newer first: use negative hours (unknown -> very old).
+            recency = -(hours if hours is not None else 10**9)
+            is_referral = 1 if config.referral_for(job.company) else 0
+            return (is_recent_24, has_date, recency, is_referral, 0.0)
+
         matched.sort(key=lambda item: item[1].score, reverse=True)
-        # Roles at referral companies go first; the sort above already orders
-        # each group by score and Python's sort is stable.
-        matched.sort(key=lambda item: 0 if config.referral_for(item[0].company) else 1)
+        matched.sort(key=lambda item: _posted_key(item[0]), reverse=True)
         if args.limit is not None:
             matched = matched[: max(0, args.limit)]
 
@@ -766,6 +775,72 @@ def cmd_login(config: AppConfig, args: argparse.Namespace, logger: logging.Logge
     return 0
 
 
+def cmd_channels(
+    config: AppConfig, args: argparse.Namespace, logger: logging.Logger
+) -> int:
+    """Sign in to WhatsApp Web (once) and preview what the channels yield."""
+
+    if not config.whatsapp.channels:
+        logger.error(
+            "No WhatsApp channels configured. Add them under whatsapp.channels in config.json."
+        )
+        return 2
+
+    from whatsapp_channels import fetch_whatsapp_jobs
+
+    # Normal runs can be headless, but this command exists to sign in, so always
+    # show the window for the one-time QR scan.
+    config.whatsapp.headless = False
+    try:
+        jobs = fetch_whatsapp_jobs(config, logger)
+    except Exception as exc:
+        logger.error(
+            "WhatsApp channel import failed: %s: %s", type(exc).__name__, exc
+        )
+        return 1
+
+    if not jobs:
+        logger.warning("No hiring links found in the configured channels")
+        return 0
+
+    matcher = JobMatcher(config.filters)
+    matched: list[tuple[Job, MatchResult]] = []
+    rejected = 0
+    rejection_counts: dict[str, int] = {}
+    for job in jobs:
+        result = matcher.match(job)
+        if result.accepted:
+            matched.append((job, result))
+        else:
+            rejected += 1
+            reason = result.rejections[0] if result.rejections else "unknown reason"
+            rejection_counts[reason] = rejection_counts.get(reason, 0) + 1
+    matched.sort(key=lambda item: item[1].score, reverse=True)
+
+    print()
+    print(
+        f"WhatsApp channels: {len(jobs)} link(s) found, "
+        f"{len(matched)} matched, {rejected} rejected"
+    )
+    print("-" * 110)
+    print(f"{'SCORE':>6}  {'TITLE':<40}{'COMPANY':<24}{'LOCATION':<18}LINK")
+    for job, result in matched:
+        print(
+            f"{result.score:>6.1f}  {truncate(job.title, 38):<40}"
+            f"{truncate(job.company, 22):<24}"
+            f"{truncate(job.display_location, 16):<18}{job.job_url}"
+        )
+    if rejection_counts:
+        print()
+        print("Top rejection reasons:")
+        for reason, count in sorted(
+            rejection_counts.items(), key=lambda item: item[1], reverse=True
+        )[:8]:
+            print(f"  {count:>4}  {truncate(reason, 100)}")
+    print()
+    return 0
+
+
 def cmd_stats(config: AppConfig, args: argparse.Namespace, logger: logging.Logger) -> int:
     with Database(config.database.path) as database:
         stats = database.stats()
@@ -852,6 +927,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_watch(config, args, logger)
         if args.command == "login":
             return cmd_login(config, args, logger)
+        if args.command == "channels":
+            return cmd_channels(config, args, logger)
         if args.command == "stats":
             return cmd_stats(config, args, logger)
         if args.command == "test-email":

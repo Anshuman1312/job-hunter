@@ -12,7 +12,7 @@ import random
 import re
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
@@ -281,6 +281,110 @@ def local_timestamp(moment: datetime | None = None) -> str:
     if value.tzinfo is None:
         value = value.astimezone()
     return value.strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def parse_posted_at(value: Any) -> datetime | None:
+    """Parse a posted/created datetime from common job-source formats."""
+
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, (int, float)) and not math.isnan(float(value)):
+        # Instahyre/epoch seconds or milliseconds.
+        ts = float(value)
+        if ts > 10_000_000_000:  # milliseconds
+            ts = ts / 1000.0
+        if ts <= 0:
+            return None
+        dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+    else:
+        text = safe_str(value)
+        if not text:
+            return None
+        lowered = text.lower().strip()
+        now = datetime.now(timezone.utc)
+        # Relative strings like "2 hours ago", "30 minutes ago", "just posted".
+        if "just" in lowered or "today" in lowered:
+            return now
+        rel = re.search(
+            r"(\d+)\s*(minute|hour|day|week|month)s?\s*ago",
+            lowered,
+        )
+        if rel:
+            amount = int(rel.group(1))
+            unit = rel.group(2)
+            delta = {
+                "minute": timedelta(minutes=amount),
+                "hour": timedelta(hours=amount),
+                "day": timedelta(days=amount),
+                "week": timedelta(weeks=amount),
+                "month": timedelta(days=amount * 30),
+            }[unit]
+            return now - delta
+        # ISO / common formats.
+        cleaned = text.replace("Z", "+00:00")
+        for fmt in (
+            None,
+            "%Y-%m-%d",
+            "%Y-%m-%d %H:%M:%S",
+            "%d %b %Y",
+            "%b %d, %Y",
+            "%d-%m-%Y",
+        ):
+            try:
+                dt = datetime.fromisoformat(cleaned) if fmt is None else datetime.strptime(text, fmt)
+                break
+            except Exception:
+                dt = None
+        if dt is None:
+            # Dateutil is not a hard dep; best-effort fallback.
+            try:
+                from dateutil import parser as date_parser  # type: ignore
+
+                dt = date_parser.parse(text)
+            except Exception:
+                return None
+
+    if dt.tzinfo is None:
+        # Assume local/unknown timestamps are local-ish; treat as UTC to avoid crashes.
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def age_hours(value: Any) -> float | None:
+    """Age in hours for a posted datetime/string, or None if unknown."""
+
+    dt = parse_posted_at(value)
+    if dt is None:
+        return None
+    delta = datetime.now(timezone.utc) - dt
+    return max(0.0, delta.total_seconds() / 3600.0)
+
+
+def is_posted_within(value: Any, hours: int = 24) -> bool | None:
+    """True/False when date is known, None when unknown."""
+
+    hours_old = age_hours(value)
+    if hours_old is None:
+        return None
+    return hours_old <= float(hours)
+
+
+def format_posted_age(value: Any) -> str:
+    """Human-friendly age label for display."""
+
+    hours_old = age_hours(value)
+    if hours_old is None:
+        raw = safe_str(value)
+        return raw or "date unknown"
+    if hours_old < 1:
+        minutes = int(hours_old * 60)
+        return f"{max(1, minutes)}m ago"
+    if hours_old < 24:
+        return f"{int(hours_old)}h ago"
+    days = hours_old / 24.0
+    if days < 2:
+        return "1d ago"
+    return f"{int(days)}d ago"
 
 
 # --------------------------------------------------------------------------- #

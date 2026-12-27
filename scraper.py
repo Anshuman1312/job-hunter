@@ -1,4 +1,4 @@
-"""Job ingestion through python-jobspy with normalization and local caching."""
+﻿"""Job ingestion through python-jobspy with normalization and local caching."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _supported_kwargs(function: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in kwargs.items() if key in parameters}
 
 
-CUSTOM_SITES = {"yc", "wellfound", "cutshort", "foundit"}
+CUSTOM_SITES = {"yc", "wellfound", "cutshort", "foundit", "whatsapp", "remoteok", "remotive", "weworkremotely", "instahyre", "unstop", "peerlist", "arc", "crossover", "toptal", "remote_co", "hirist", "welcometothejungle"}
 
 
 def scrape_query(
@@ -178,6 +178,110 @@ def scrape_all(
                 all_jobs.extend(fetch_foundit_jobs(foundit_terms, config, logger))
             except Exception as exc:
                 logger.error("Foundit scrape failed: %s: %s", type(exc).__name__, exc)
+
+        remoteok_terms = [q.search_term for q in config.search if "remoteok" in q.sites]
+        if remoteok_terms:
+            from boards import fetch_remoteok_jobs
+            try:
+                all_jobs.extend(fetch_remoteok_jobs(remoteok_terms, config, logger))
+            except Exception as exc:
+                logger.error("RemoteOK scrape failed: %s: %s", type(exc).__name__, exc)
+
+        remotive_terms = [q.search_term for q in config.search if "remotive" in q.sites]
+        if remotive_terms:
+            from boards import fetch_remotive_jobs
+            try:
+                all_jobs.extend(fetch_remotive_jobs(remotive_terms, config, logger))
+            except Exception as exc:
+                logger.error("Remotive scrape failed: %s: %s", type(exc).__name__, exc)
+
+        wwr_terms = [q.search_term for q in config.search if "weworkremotely" in q.sites]
+        if wwr_terms:
+            from boards import fetch_weworkremotely_jobs
+            try:
+                all_jobs.extend(fetch_weworkremotely_jobs(wwr_terms, config, logger))
+            except Exception as exc:
+                logger.error("WeWorkRemotely scrape failed: %s: %s", type(exc).__name__, exc)
+
+        instahyre_terms = [q.search_term for q in config.search if "instahyre" in q.sites]
+        if instahyre_terms:
+            from boards import fetch_instahyre_jobs
+            try:
+                all_jobs.extend(fetch_instahyre_jobs(instahyre_terms, config, logger))
+            except Exception as exc:
+                logger.error("Instahyre scrape failed: %s: %s", type(exc).__name__, exc)
+
+        unstop_terms = [q.search_term for q in config.search if "unstop" in q.sites]
+        if unstop_terms:
+            from boards import fetch_unstop_jobs
+            try:
+                all_jobs.extend(fetch_unstop_jobs(unstop_terms, config, logger))
+            except Exception as exc:
+                logger.error("Unstop scrape failed: %s: %s", type(exc).__name__, exc)
+
+        peerlist_terms = [q.search_term for q in config.search if "peerlist" in q.sites]
+        if peerlist_terms:
+            from boards import fetch_peerlist_jobs
+            try:
+                all_jobs.extend(fetch_peerlist_jobs(peerlist_terms, config, logger))
+            except Exception as exc:
+                logger.error("Peerlist scrape failed: %s: %s", type(exc).__name__, exc)
+
+        arc_terms = [q.search_term for q in config.search if "arc" in q.sites]
+        if arc_terms:
+            from boards import fetch_arc_jobs
+            try:
+                all_jobs.extend(fetch_arc_jobs(arc_terms, config, logger))
+            except Exception as exc:
+                logger.error("Arc scrape failed: %s: %s", type(exc).__name__, exc)
+
+        remote_co_terms = [q.search_term for q in config.search if "remote_co" in q.sites or "remote.co" in q.sites]
+        if remote_co_terms:
+            from boards import fetch_remote_co_jobs
+            try:
+                all_jobs.extend(fetch_remote_co_jobs(remote_co_terms, config, logger))
+            except Exception as exc:
+                logger.error("Remote.co scrape failed: %s: %s", type(exc).__name__, exc)
+
+        hirist_terms = [q.search_term for q in config.search if "hirist" in q.sites]
+        if hirist_terms:
+            from boards import fetch_hirist_jobs
+            try:
+                all_jobs.extend(fetch_hirist_jobs(hirist_terms, config, logger))
+            except Exception as exc:
+                logger.error("Hirist scrape failed: %s: %s", type(exc).__name__, exc)
+
+        wttj_terms = [q.search_term for q in config.search if "welcometothejungle" in q.sites]
+        if wttj_terms:
+            from boards import fetch_welcometothejungle_jobs
+            try:
+                all_jobs.extend(fetch_welcometothejungle_jobs(wttj_terms, config, logger))
+            except Exception as exc:
+                logger.error("Welcome to the Jungle scrape failed: %s: %s", type(exc).__name__, exc)
+
+        crossover_terms = [q.search_term for q in config.search if "crossover" in q.sites]
+        if crossover_terms:
+            from boards import fetch_crossover_jobs
+            try:
+                all_jobs.extend(fetch_crossover_jobs(crossover_terms, config, logger))
+            except Exception as exc:
+                logger.error("Crossover scrape failed: %s: %s", type(exc).__name__, exc)
+
+        toptal_terms = [q.search_term for q in config.search if "toptal" in q.sites]
+        if toptal_terms:
+            from boards import fetch_toptal_jobs
+            try:
+                all_jobs.extend(fetch_toptal_jobs(toptal_terms, config, logger))
+            except Exception as exc:
+                logger.error("Toptal scrape failed: %s: %s", type(exc).__name__, exc)
+
+    if config.whatsapp.enabled and config.whatsapp.channels:
+        from whatsapp_channels import fetch_whatsapp_jobs
+
+        try:
+            all_jobs.extend(fetch_whatsapp_jobs(config, logger))
+        except Exception as exc:
+            logger.error("WhatsApp channel scrape failed: %s: %s", type(exc).__name__, exc)
 
     return dedupe_jobs(all_jobs)
 
@@ -334,3 +438,4 @@ def summary_by_site(jobs: list[Job]) -> dict[str, int]:
     for job in jobs:
         counts[job.site or "unknown"] = counts.get(job.site or "unknown", 0) + 1
     return counts
+

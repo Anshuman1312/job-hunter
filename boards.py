@@ -1,4 +1,4 @@
-"""Public job feeds for Y Combinator (Work at a Startup) and Wellfound.
+﻿"""Public job feeds for Y Combinator (Work at a Startup) and Wellfound.
 
 Both sites render their listings with JavaScript, but each one embeds the same
 JSON payload on the server-rendered page (or exposes the JSON endpoint used by
@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import Any, Iterable
 
@@ -798,3 +800,671 @@ def fetch_wellfound_jobs(
     result = list(by_id.values())[: config.boards.wellfound_max_jobs]
     logger.info("Wellfound: normalized %d jobs", len(result))
     return result
+
+# --------------------------------------------------------------------------- #
+# RemoteOK (public JSON API)
+# --------------------------------------------------------------------------- #
+REMOTEOK_API = "https://remoteok.com/api"
+REMOTIVE_API = "https://remotive.com/api/remote-jobs"
+WWR_RSS = {
+    "backend": "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss",
+    "fullstack": "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
+    "all-programming": "https://weworkremotely.com/categories/remote-programming-jobs.rss",
+}
+ARC_BASE = "https://arc.dev"
+INSTAHYRE_API = "https://www.instahyre.com/api/v1/job_search"
+PEERLIST_JOBS = "https://peerlist.io/jobs"
+UNSTOP_API = "https://unstop.com/api/public/opportunity/search-result"
+
+
+def _parse_iso_date(value: Any) -> str | None:
+    from utils import parse_posted_at
+
+    dt = parse_posted_at(value)
+    if dt is None:
+        return None
+    return dt.isoformat()
+
+
+def _term_match(text: str, terms: list[str]) -> bool:
+    hay = (text or "").lower()
+    if not terms:
+        return True
+    return any(term.lower() in hay for term in terms)
+
+
+def fetch_remoteok_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch remote jobs from RemoteOK public API."""
+
+    session = _session()
+    wanted = [t.strip().lower() for t in terms if t.strip()]
+    jobs: list[Job] = []
+    try:
+        payload = _get(
+            session,
+            REMOTEOK_API,
+            config,
+            logger,
+            expect_json=True,
+            headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0"},
+        )
+        rows = payload if isinstance(payload, list) else []
+        for row in rows:
+            if not isinstance(row, dict) or not row.get("id") or not row.get("position"):
+                continue
+            title = safe_str(row.get("position"))
+            company = safe_str(row.get("company")) or "RemoteOK company"
+            tags = row.get("tags") or []
+            skills = ", ".join(safe_str(t) for t in tags) if isinstance(tags, list) else safe_str(tags)
+            text_blob = f"{title} {company} {skills} {safe_str(row.get('description'))}"
+            if wanted and not _term_match(text_blob, wanted):
+                continue
+            url = safe_str(row.get("url")) or safe_str(row.get("apply_url"))
+            if not url:
+                continue
+            location = safe_str(row.get("location")) or "Remote"
+            jobs.append(
+                Job(
+                    id=job_id_for("remoteok", row.get("id"), url),
+                    title=title,
+                    company=company,
+                    location=location,
+                    is_remote=True,
+                    job_url=normalize_url(url),
+                    job_url_direct=normalize_url(safe_str(row.get("apply_url"))) or None,
+                    description=strip_html(safe_str(row.get("description"))),
+                    site="remoteok",
+                    date_posted=_parse_iso_date(row.get("date") or row.get("epoch")),
+                    skills=skills,
+                    search_query="remoteok",
+                )
+            )
+    finally:
+        session.close()
+    logger.info("RemoteOK: %d jobs after term filter", len(jobs))
+    return jobs
+
+
+def fetch_remotive_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch remote jobs from Remotive public API."""
+
+    session = _session()
+    wanted = [t.strip() for t in terms if t.strip()] or ["python"]
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    try:
+        for term in wanted[:8]:
+            url = f"{REMOTIVE_API}?search={urllib.parse.quote(term)}&limit=100"
+            payload = _get(session, url, config, logger, expect_json=True, headers={"Accept": "application/json"})
+            rows = (payload or {}).get("jobs") if isinstance(payload, dict) else None
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                raw_id = safe_str(row.get("id"))
+                if not raw_id or raw_id in seen:
+                    continue
+                seen.add(raw_id)
+                title = safe_str(row.get("title"))
+                company = safe_str(row.get("company_name")) or "Remotive company"
+                job_url = safe_str(row.get("url"))
+                if not title or not job_url:
+                    continue
+                tags = row.get("tags") or []
+                skills = ", ".join(safe_str(t) for t in tags) if isinstance(tags, list) else safe_str(tags)
+                jobs.append(
+                    Job(
+                        id=job_id_for("remotive", raw_id, job_url),
+                        title=title,
+                        company=company,
+                        location=safe_str(row.get("candidate_required_location")) or "Remote",
+                        is_remote=True,
+                        job_url=normalize_url(job_url),
+                        description=strip_html(safe_str(row.get("description"))),
+                        site="remotive",
+                        date_posted=_parse_iso_date(row.get("publication_date")),
+                        job_type=safe_str(row.get("job_type")) or None,
+                        skills=skills,
+                        search_query=term,
+                    )
+                )
+            time.sleep(max(0.0, float(config.boards.page_delay_seconds)))
+    finally:
+        session.close()
+    logger.info("Remotive: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_weworkremotely_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch remote jobs from WeWorkRemotely RSS feeds."""
+
+    session = _session()
+    wanted = [t.strip().lower() for t in terms if t.strip()]
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    try:
+        for name, feed_url in WWR_RSS.items():
+            xml_text = _get(session, feed_url, config, logger, headers={"Accept": "application/rss+xml,application/xml"})
+            if not isinstance(xml_text, str) or "<item>" not in xml_text:
+                logger.warning("WWR feed %s returned no items", name)
+                continue
+            try:
+                root = ET.fromstring(xml_text)
+            except Exception:
+                # Some feeds have bad entities; do a rough fallback.
+                root = None
+            items = root.iter("item") if root is not None else []
+            for item in items:
+                title_raw = safe_str(item.findtext("title"))
+                link = safe_str(item.findtext("link"))
+                if not title_raw or not link or link in seen:
+                    continue
+                # Title is usually "Company: Role"
+                if ":" in title_raw:
+                    company, title = [p.strip() for p in title_raw.split(":", 1)]
+                else:
+                    company, title = "WWR company", title_raw
+                description = strip_html(safe_str(item.findtext("description")))
+                region = safe_str(item.findtext("region")) or safe_str(item.findtext("{http://www.w3.org/2005/Atom}region"))
+                country = safe_str(item.findtext("country"))
+                location = ", ".join([p for p in [region, country] if p]) or "Remote"
+                text_blob = f"{title} {company} {description} {location}"
+                if wanted and not _term_match(text_blob, wanted):
+                    continue
+                seen.add(link)
+                jobs.append(
+                    Job(
+                        id=job_id_for("weworkremotely", None, link),
+                        title=title or title_raw,
+                        company=company or "WWR company",
+                        location=location,
+                        is_remote=True,
+                        job_url=normalize_url(link),
+                        description=description,
+                        site="weworkremotely",
+                        date_posted=_parse_iso_date(item.findtext("pubDate")),
+                        search_query=name,
+                    )
+                )
+    finally:
+        session.close()
+    logger.info("WeWorkRemotely: %d jobs", len(jobs))
+    return jobs
+
+def fetch_instahyre_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch India jobs from Instahyre public search API."""
+
+    session = _session()
+    wanted = [t.strip() for t in terms if t.strip()] or ["python"]
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    try:
+        for term in wanted[:8]:
+            offset = 0
+            count = 20
+            fetched = 0
+            while fetched < 100:
+                params = urllib.parse.urlencode(
+                    {
+                        "skills": term,
+                        "job_type": 0,
+                        "company_size": 0,
+                        "is_work_from_home": 0,
+                        "count": count,
+                        "offset": offset,
+                    }
+                )
+                payload = _get(
+                    session,
+                    f"{INSTAHYRE_API}?{params}",
+                    config,
+                    logger,
+                    expect_json=True,
+                    headers={"Accept": "application/json"},
+                )
+                rows = (payload or {}).get("objects") if isinstance(payload, dict) else None
+                if not isinstance(rows, list) or not rows:
+                    break
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    raw_id = safe_str(row.get("id"))
+                    if not raw_id or raw_id in seen:
+                        continue
+                    seen.add(raw_id)
+                    title = safe_str(row.get("title"))
+                    employer = row.get("employer") if isinstance(row.get("employer"), dict) else {}
+                    company = safe_str(employer.get("company_name")) or "Instahyre company"
+                    job_url = safe_str(row.get("public_url"))
+                    if not title or not job_url:
+                        continue
+                    loc = safe_str(row.get("locations"))
+                    jobs.append(
+                        Job(
+                            id=job_id_for("instahyre", raw_id, job_url),
+                            title=title,
+                            company=company,
+                            location=loc or "India",
+                            is_remote="remote" in loc.lower() or "work from home" in loc.lower(),
+                            job_url=normalize_url(job_url),
+                            description=strip_html(safe_str(row.get("description"))),
+                            site="instahyre",
+                            date_posted=_parse_iso_date(row.get("published_at") or row.get("created_at")),
+                            skills=safe_str(row.get("keywords")),
+                            search_query=term,
+                        )
+                    )
+                fetched += len(rows)
+                offset += count
+                if len(rows) < count:
+                    break
+                time.sleep(max(0.0, float(config.boards.page_delay_seconds)))
+    finally:
+        session.close()
+    logger.info("Instahyre: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_unstop_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch jobs from Unstop public search API."""
+
+    session = _session()
+    wanted = [t.strip() for t in terms if t.strip()] or ["python"]
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    try:
+        for term in wanted[:8]:
+            for page in range(1, 4):
+                params = urllib.parse.urlencode(
+                    {
+                        "opportunity": "jobs",
+                        "per_page": 15,
+                        "oppstatus": "open",
+                        "searchTerm": term,
+                        "page": page,
+                    }
+                )
+                payload = _get(
+                    session,
+                    f"{UNSTOP_API}?{params}",
+                    config,
+                    logger,
+                    expect_json=True,
+                    headers={"Accept": "application/json"},
+                )
+                data = (payload or {}).get("data") if isinstance(payload, dict) else None
+                rows = (data or {}).get("data") if isinstance(data, dict) else None
+                if not isinstance(rows, list) or not rows:
+                    break
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    raw_id = safe_str(row.get("id"))
+                    if not raw_id or raw_id in seen:
+                        continue
+                    seen.add(raw_id)
+                    title = safe_str(row.get("title"))
+                    org = row.get("organisation") if isinstance(row.get("organisation"), dict) else {}
+                    company = safe_str(org.get("name")) or "Unstop company"
+                    seo_url = safe_str(row.get("seo_url"))
+                    job_url = seo_url if seo_url.startswith("http") else (f"https://unstop.com/{safe_str(row.get('public_url'))}" if row.get("public_url") else "")
+                    if not title or not job_url:
+                        continue
+                    # locations can be messy; keep simple
+                    location = "India"
+                    details = row.get("details") if isinstance(row.get("details"), dict) else {}
+                    locs = details.get("locations")
+                    if isinstance(locs, list) and locs:
+                        names = [safe_str((x or {}).get('name') if isinstance(x, dict) else x) for x in locs]
+                        names = [n for n in names if n]
+                        if names:
+                            location = ", ".join(names[:3])
+                    jobs.append(
+                        Job(
+                            id=job_id_for("unstop", raw_id, job_url),
+                            title=title,
+                            company=company,
+                            location=location,
+                            is_remote="remote" in f"{title} {location}".lower(),
+                            job_url=normalize_url(job_url),
+                            description=strip_html(safe_str(row.get("details") if isinstance(row.get("details"), str) else "")),
+                            site="unstop",
+                            date_posted=None,
+                            search_query=term,
+                        )
+                    )
+                time.sleep(max(0.0, float(config.boards.page_delay_seconds)))
+    finally:
+        session.close()
+    logger.info("Unstop: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_peerlist_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch jobs from Peerlist jobs page (__NEXT_DATA__)."""
+
+    session = _session()
+    wanted = [t.strip().lower() for t in terms if t.strip()]
+    jobs: list[Job] = []
+    try:
+        html_text = _get(session, PEERLIST_JOBS, config, logger, headers={"Accept": "text/html"})
+        if not html_text:
+            return []
+        soup = BeautifulSoup(html_text, "html.parser")
+        holder = soup.find("script", id="__NEXT_DATA__")
+        if not holder or not holder.string:
+            return []
+        payload = json.loads(holder.string)
+        pp = payload.get("props", {}).get("pageProps", {})
+        jobs_data = pp.get("jobsData") or {}
+        rows = jobs_data.get("jobs") or []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = safe_str(row.get("jobTitle"))
+            company_obj = row.get("company") if isinstance(row.get("company"), dict) else {}
+            company = safe_str(company_obj.get("name")) or "Peerlist company"
+            handle = safe_str(company_obj.get("profileHandle"))
+            jid = safe_str(row.get("jobId"))
+            if not title or not jid:
+                continue
+            # URL pattern is not stable in payload; use a safe fallback.
+            # Peerlist public URL includes a title slug; without it we link to company careers page.
+            if handle:
+                slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60]
+                job_url = f"https://peerlist.io/company/{handle}/careers/{slug}/{jid.lower()}"
+            else:
+                job_url = f"https://peerlist.io/jobs"
+            location_parts = row.get("location") if isinstance(row.get("location"), list) else []
+            loc_names = []
+            for loc in location_parts:
+                if isinstance(loc, dict):
+                    city = safe_str(loc.get("city"))
+                    country = safe_str(loc.get("country"))
+                    name = ", ".join([p for p in [city, country] if p])
+                    if name:
+                        loc_names.append(name)
+            location = "; ".join(loc_names) or safe_str(row.get("locationPreference")) or "Remote"
+            skills_list = row.get("skills") if isinstance(row.get("skills"), list) else []
+            skills = ", ".join(safe_str((s or {}).get("name") if isinstance(s, dict) else s) for s in skills_list if safe_str((s or {}).get("name") if isinstance(s, dict) else s))
+            text_blob = f"{title} {company} {skills} {location}"
+            if wanted and not _term_match(text_blob, wanted):
+                continue
+            exp = row.get("experience") if isinstance(row.get("experience"), dict) else {}
+            miny = exp.get("min")
+            maxy = exp.get("max")
+            exp_range = None
+            if miny is not None and maxy is not None:
+                exp_range = f"{miny}-{maxy} years"
+            jobs.append(
+                Job(
+                    id=job_id_for("peerlist", jid, job_url),
+                    title=title,
+                    company=company,
+                    location=location,
+                    is_remote="remote" in location.lower() or safe_str(row.get("locationPreference")).lower() == "remote",
+                    job_url=normalize_url(job_url),
+                    description="",
+                    site="peerlist",
+                    date_posted=_parse_iso_date(row.get("publishedAt")),
+                    skills=skills,
+                    experience_range=exp_range,
+                    search_query="peerlist",
+                )
+            )
+    finally:
+        session.close()
+    logger.info("Peerlist: %d jobs", len(jobs))
+    return jobs
+
+def fetch_arc_jobs(
+    terms: Iterable[str],
+    config: AppConfig,
+    logger: logging.Logger,
+) -> list[Job]:
+    """Fetch remote jobs from Arc.dev (Next.js page data)."""
+
+    session = _session()
+    wanted = [t.strip().lower() for t in terms if t.strip()]
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    pages = [
+        "https://arc.dev/remote-jobs/python",
+        "https://arc.dev/remote-jobs/backend",
+        "https://arc.dev/remote-jobs/django",
+        "https://arc.dev/remote-jobs/data-engineer",
+    ]
+    try:
+        for page_url in pages:
+            html_text = _get(session, page_url, config, logger, headers={"Accept": "text/html"})
+            if not html_text:
+                continue
+            soup = BeautifulSoup(html_text, "html.parser")
+            holder = soup.find("script", id="__NEXT_DATA__")
+            if not holder or not holder.string:
+                continue
+            try:
+                payload = json.loads(holder.string)
+            except Exception:
+                continue
+            pp = payload.get("props", {}).get("pageProps", {})
+            for bucket_name in ("arcJobs", "externalJobs"):
+                rows = pp.get(bucket_name) or []
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    title = safe_str(row.get("title"))
+                    company_obj = row.get("company") if isinstance(row.get("company"), dict) else {}
+                    company = safe_str(company_obj.get("name")) or safe_str(row.get("companyName")) or "Arc company"
+                    slug = safe_str(row.get("urlString"))
+                    posted = row.get("postedAt")
+                    if not title or not slug:
+                        continue
+                    job_url = f"https://arc.dev/remote-jobs/{slug}"
+                    if job_url in seen:
+                        continue
+                    seen.add(job_url)
+                    cats = row.get("categories") or []
+                    skills = ", ".join(safe_str((c or {}).get("name") if isinstance(c, dict) else c) for c in cats)
+                    text_blob = f"{title} {company} {skills}"
+                    if wanted and not _term_match(text_blob, wanted):
+                        continue
+                    exp = safe_str(row.get("experienceLevel"))
+                    jobs.append(
+                        Job(
+                            id=job_id_for("arc", slug, job_url),
+                            title=title,
+                            company=company,
+                            location="Remote",
+                            is_remote=True,
+                            job_url=normalize_url(job_url),
+                            description="",
+                            site="arc",
+                            date_posted=_parse_iso_date(posted),
+                            skills=skills,
+                            experience_range=exp or None,
+                            search_query="arc",
+                        )
+                    )
+            time.sleep(max(0.0, float(config.boards.page_delay_seconds)))
+    finally:
+        session.close()
+    logger.info("Arc: %d jobs", len(jobs))
+    return jobs
+
+
+
+
+def fetch_remote_co_jobs(terms: Iterable[str], config: AppConfig, logger: logging.Logger) -> list[Job]:
+    """Best-effort Remote.co fetch. Remote.co uses bot protection; returns [] when blocked."""
+    session = _session()
+    jobs: list[Job] = []
+    try:
+        html_text = _get(session, "https://remote.co/remote-jobs/developer/", config, logger, headers={"Accept":"text/html","User-Agent":"Mozilla/5.0"})
+        if not html_text or "/job/" not in html_text:
+            logger.warning("Remote.co: no parsable job listings (site may be bot-protected)")
+            return []
+        # Fallback parse if markup is present
+        for m in re.finditer(r'href="(https://remote\.co/job/[^"]+)"[^>]*>(.*?)</a>', html_text, re.S|re.I):
+            url = safe_str(m.group(1))
+            title = strip_html(m.group(2))
+            if not title or len(title) < 3:
+                continue
+            jobs.append(Job(
+                id=job_id_for("remote_co", None, url),
+                title=title,
+                company="Remote.co listing",
+                location="Remote",
+                is_remote=True,
+                job_url=normalize_url(url),
+                site="remote_co",
+                search_query="remote.co",
+            ))
+    finally:
+        session.close()
+    logger.info("Remote.co: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_hirist_jobs(terms: Iterable[str], config: AppConfig, logger: logging.Logger) -> list[Job]:
+    """Best-effort Hirist fetch. Hirist renders jobs client-side; returns [] when unavailable."""
+    session = _session()
+    jobs: list[Job] = []
+    wanted = [t.strip().lower() for t in terms if t.strip()]
+    try:
+        url = "https://www.hirist.tech/j/python-jobs?minexp=2&maxexp=4&loc=0"
+        html_text = _get(session, url, config, logger, headers={"Accept":"text/html"})
+        if not html_text:
+            return []
+        soup = BeautifulSoup(html_text, "html.parser")
+        holder = soup.find("script", id="__NEXT_DATA__")
+        if not holder or not holder.string:
+            logger.warning("Hirist: no __NEXT_DATA__ payload found")
+            return []
+        payload = json.loads(holder.string)
+        pp = payload.get("props", {}).get("pageProps", {})
+        st = pp.get("initialState", {}) if isinstance(pp, dict) else {}
+        rows = (((st.get("job") or {}).get("jobfeed")) or [])
+        if not isinstance(rows, list):
+            rows = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = safe_str(row.get("jobdesignation") or row.get("title"))
+            company = safe_str(row.get("companyName") or row.get("company"))
+            job_url = safe_str(row.get("jobUrl") or row.get("url") or row.get("jdUrl"))
+            if job_url and job_url.startswith("/"):
+                job_url = f"https://www.hirist.tech{job_url}"
+            if not title or not job_url:
+                continue
+            text_blob = f"{title} {company} {safe_str(row.get('skills'))}"
+            if wanted and not _term_match(text_blob, wanted):
+                continue
+            jobs.append(Job(
+                id=job_id_for("hirist", row.get("jobId") or row.get("id"), job_url),
+                title=title,
+                company=company or "Hirist company",
+                location=safe_str(row.get("location")) or "India",
+                is_remote=False,
+                job_url=normalize_url(job_url),
+                description=strip_html(safe_str(row.get("jobDescription") or row.get("description"))),
+                site="hirist",
+                date_posted=_parse_iso_date(row.get("createdTime") or row.get("postedOn")),
+                skills=safe_str(row.get("skills")),
+                experience_range=safe_str(row.get("minExp")) or None,
+                search_query="hirist",
+            ))
+        if not jobs:
+            logger.warning("Hirist: page loaded but no jobs parsed (client-rendered feed)")
+    finally:
+        session.close()
+    logger.info("Hirist: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_welcometothejungle_jobs(terms: Iterable[str], config: AppConfig, logger: logging.Logger) -> list[Job]:
+    """Best-effort Welcome to the Jungle fetch. Public HTML is bot-protected; returns [] when blocked."""
+    session = _session()
+    jobs: list[Job] = []
+    try:
+        url = "https://www.welcometothejungle.com/en/jobs?query=python&page=1"
+        html_text = _get(session, url, config, logger, headers={"Accept":"text/html","User-Agent":"Mozilla/5.0"})
+        if not html_text or "__NEXT_DATA__" not in html_text:
+            logger.warning("Welcome to the Jungle: blocked/unparseable (no public JSON payload found)")
+            return []
+        # If structure becomes available, parse here.
+    finally:
+        session.close()
+    logger.info("Welcome to the Jungle: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_crossover_jobs(terms: Iterable[str], config: AppConfig, logger: logging.Logger) -> list[Job]:
+    """Best-effort Crossover fetch. Crossover job listings are not exposed as a stable public JSON feed."""
+    session = _session()
+    jobs: list[Job] = []
+    try:
+        payload = _get(session, "https://www.crossover.com/api/jobs", config, logger, expect_json=True, headers={"Accept":"application/json"})
+        rows = payload if isinstance(payload, list) else (payload.get("jobs") if isinstance(payload, dict) else None)
+        if not isinstance(rows, list):
+            logger.warning("Crossover: no public JSON job list available")
+            return []
+        wanted = [t.strip().lower() for t in terms if t.strip()]
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            title = safe_str(row.get("title") or row.get("name"))
+            company = safe_str(row.get("companyName") or row.get("company")) or "Crossover"
+            job_url = safe_str(row.get("url") or row.get("applyUrl"))
+            if not title or not job_url:
+                continue
+            text_blob = f"{title} {company} {safe_str(row.get('description'))}"
+            if wanted and not _term_match(text_blob, wanted):
+                continue
+            jobs.append(Job(
+                id=job_id_for("crossover", row.get("id"), job_url),
+                title=title,
+                company=company,
+                location="Remote",
+                is_remote=True,
+                job_url=normalize_url(job_url),
+                description=strip_html(safe_str(row.get("description"))),
+                site="crossover",
+                date_posted=_parse_iso_date(row.get("publishedDate") or row.get("postedAt")),
+                search_query="crossover",
+            ))
+    finally:
+        session.close()
+    logger.info("Crossover: %d jobs", len(jobs))
+    return jobs
+
+
+def fetch_toptal_jobs(terms: Iterable[str], config: AppConfig, logger: logging.Logger) -> list[Job]:
+    """Best-effort Toptal fetch. Toptal does not expose a public open-jobs feed for external scraping."""
+    logger.warning("Toptal: no public job search feed available; skipping (use Toptal platform directly)")
+    return []

@@ -35,6 +35,7 @@ Current configuration (see `config.json`):
 | Capgemini | `cg-jobstream` public search API |
 | Wipro / HCL | SuccessFactors public RSS feeds |
 | Infosys, TCS, Persistent, Siemens, Amdocs, Barclays | company-scoped JobSpy queries (Naukri/Indeed/LinkedIn) |
+| WhatsApp channels | Playwright with the saved WhatsApp Web session (`whatsapp_channels.py`); collects hiring links and unwraps `l.wl.co` |
 
 All sources are normalised into the same `Job` model, so one matcher applies to
 everything.
@@ -77,8 +78,11 @@ GMAIL_APP_PASSWORD=your-16-character-app-password
 # Continuous mode (default every 120 minutes, see watch.interval_minutes)
 .\.venv\Scripts\python.exe main.py watch
 
-# Custom feeds only (YC, Wellfound, Cutshort, Foundit, company career sites)
+# Custom feeds only (YC, Wellfound, Cutshort, Foundit, WhatsApp, company sites)
 .\.venv\Scripts\python.exe main.py run --boards-only
+
+# One-time WhatsApp Web sign-in (scan the QR) + preview the links it finds
+.\.venv\Scripts\python.exe main.py channels
 
 # Other useful flags
 .\.venv\Scripts\python.exe main.py run --limit 20
@@ -86,6 +90,13 @@ GMAIL_APP_PASSWORD=your-16-character-app-password
 .\.venv\Scripts\python.exe main.py stats
 .\.venv\Scripts\python.exe main.py test-email
 ```
+
+WhatsApp channels have no public feed, so they are read through WhatsApp Web
+using the saved browser profile. Run `main.py channels` **once** in a terminal
+and scan the QR code with your phone; later runs reuse the session and are
+headless (`whatsapp.headless: true`). Set it to `false` if WhatsApp drops the
+session in headless mode. Channel links are unwrapped from `l.wl.co` and go
+through the same matcher as every other source.
 
 Auto-apply is **disabled** (`application.auto_apply_enabled: false`,
 `max_daily_auto_applies: 0`). No forms are submitted; you apply from the email
@@ -146,6 +157,7 @@ Matcher rules:
 | `search` | JobSpy queries and custom-board queries (`yc`, `wellfound`, `cutshort`, `foundit`) |
 | `filters` | experience band, role/stack keywords, title rules, remote blocklist, allowed cities |
 | `company_sources` | direct careers feeds: `workday`, `successfactors`, `capgemini` |
+| `whatsapp` | channels to read through WhatsApp Web, scroll/limit settings, optional link-metadata fetch |
 | `referrals` | referral company names + aliases used for badges and sorting |
 | `application` | CV path, browser profile, screening answers, auto-apply toggle |
 | `email` | SMTP settings, digest mode, `digest_max_jobs`, dry-run |
@@ -213,6 +225,8 @@ apply links, and attachment handling with a dummy PDF.
 | LinkedIn 429 | Rate limited; wait or add a proxy in `scraping.proxy` |
 | Foundit returns no rows | Their backend occasionally returns `ECONNREFUSED`; retries next run |
 | Accenture returns many generic roles | Matcher rejects non-Python titles; tune `company_sources` |
+| WhatsApp shows a QR on every run | Run `main.py channels` once, scan it, and keep `application.browser_profile_dir` intact |
+| WhatsApp returns 0 links | Open the channel URL while signed in, then raise `whatsapp.max_scrolls` / `max_links_per_channel` |
 | `SMTPAuthenticationError (535)` | Use a Gmail App Password |
 | Duplicate jobs | They are deduped by id and URL; `seen_jobs` also blocks repeats |
 | Email clipped by Gmail | Open “View entire message”; every link is still present |
